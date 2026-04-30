@@ -5,10 +5,6 @@
       "maxDuration": 30
     }
   },
-  "builds": [
-    { "src": "index.html", "use": "@vercel/static" },
-    { "src": "api/**/*.js", "use": "@vercel/node" }
-  ],
   "routes": [
     { "src": "/api/ark/images/generations", "dest": "/api/ark/images/generations.js" },
     { "src": "/api/proxy-image", "dest": "/api/proxy-image.js" },
