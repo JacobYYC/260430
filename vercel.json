@@ -1,0 +1,9 @@
+{
+  "functions": {
+    "api/ark/images/generations.js": {
+      "memory": 512,
+      "maxDuration": 30
+    }
+  }
+}
+

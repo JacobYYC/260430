@@ -1,0 +1,15 @@
+{
+  "name": "ai-image-enhancer-dev-proxy",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Local dev proxy for Volcengine Jimeng smart upscaling (signing + CORS).",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
+

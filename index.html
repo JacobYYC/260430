@@ -1,0 +1,2135 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI 图片超清化工具</title>
+    <style>
+      :root {
+        --bg0: #0b1220;
+        --bg1: #0f1b33;
+        --card: rgba(255, 255, 255, 0.06);
+        --card2: rgba(255, 255, 255, 0.085);
+        --text: rgba(255, 255, 255, 0.92);
+        --muted: rgba(255, 255, 255, 0.72);
+        --border: rgba(255, 255, 255, 0.14);
+        --shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+        --accent: #6ea8fe;
+        --accent2: #a78bfa;
+        --danger: #fb7185;
+        --ok: #34d399;
+        --ring: rgba(110, 168, 254, 0.35);
+        --radius: 18px;
+        --radius2: 12px;
+      }
+
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg0: #f6f7fb;
+          --bg1: #eef2ff;
+          --card: rgba(0, 0, 0, 0.03);
+          --card2: rgba(0, 0, 0, 0.05);
+          --text: rgba(15, 23, 42, 0.92);
+          --muted: rgba(15, 23, 42, 0.7);
+          --border: rgba(2, 6, 23, 0.12);
+          --shadow: 0 20px 60px rgba(2, 6, 23, 0.15);
+          --accent: #2563eb;
+          --accent2: #7c3aed;
+          --danger: #e11d48;
+          --ok: #059669;
+          --ring: rgba(37, 99, 235, 0.25);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          Helvetica,
+          Arial,
+          "Apple Color Emoji",
+          "Segoe UI Emoji";
+        color: var(--text);
+        background: radial-gradient(1200px circle at 10% 10%, rgba(110, 168, 254, 0.18), transparent 45%),
+          radial-gradient(900px circle at 90% 20%, rgba(167, 139, 250, 0.18), transparent 55%),
+          linear-gradient(180deg, var(--bg0), var(--bg1));
+      }
+
+      .wrap {
+        min-height: 100%;
+        display: grid;
+        place-items: center;
+        padding: 28px 16px;
+      }
+
+      .shell {
+        width: min(1040px, 100%);
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 18px;
+      }
+
+      .brand {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: clamp(20px, 2.4vw, 28px);
+        letter-spacing: -0.02em;
+      }
+
+      .brand p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .chip {
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.03));
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      @media (min-width: 900px) {
+        .grid {
+          grid-template-columns: 420px 1fr;
+          align-items: start;
+        }
+      }
+
+      .card {
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.035));
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .card .hd {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent);
+      }
+
+      .card .hd strong {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+      }
+
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: radial-gradient(circle at 30% 30%, #fff, rgba(255, 255, 255, 0.2)),
+          linear-gradient(135deg, var(--accent), var(--accent2));
+        box-shadow: 0 0 0 6px rgba(110, 168, 254, 0.15);
+      }
+
+      .card .bd {
+        padding: 14px 16px 16px;
+      }
+
+      .section {
+        display: grid;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .label {
+        font-size: 13px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .label b {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      @media (min-width: 520px) {
+        .row.split {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      input[type="file"] {
+        display: none;
+      }
+
+      .dropzone {
+        border: 1px dashed rgba(255, 255, 255, 0.22);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+        border-radius: var(--radius);
+        padding: 16px 16px;
+        cursor: pointer;
+        transition: transform 0.08s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+        user-select: none;
+        display: grid;
+        gap: 10px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .dropzone:active {
+        transform: scale(0.995);
+      }
+
+      .dropzone.dragover {
+        border-color: rgba(110, 168, 254, 0.65);
+        box-shadow: 0 0 0 6px rgba(110, 168, 254, 0.16);
+        background: linear-gradient(180deg, rgba(110, 168, 254, 0.14), rgba(255, 255, 255, 0.02));
+      }
+
+      .dropzone.disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .dz-main {
+        display: grid;
+        gap: 4px;
+      }
+
+      .dz-title {
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+
+      .dz-sub {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .dz-cta {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--accent);
+      }
+
+      .urlRow {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin-top: 2px;
+      }
+
+      @media (min-width: 520px) {
+        .urlRow {
+          grid-template-columns: 1fr auto;
+          align-items: center;
+        }
+      }
+
+      .urlInput {
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.035);
+        border-radius: var(--radius2);
+        padding: 11px 12px;
+        color: var(--text);
+        width: 100%;
+      }
+
+      .urlInput:focus {
+        outline: none;
+        box-shadow: 0 0 0 4px var(--ring);
+      }
+
+      .thumbBox {
+        border: 1px solid var(--border);
+        border-radius: var(--radius2);
+        background: rgba(255, 255, 255, 0.02);
+        padding: 12px;
+        display: grid;
+        gap: 10px;
+        margin-top: 2px;
+      }
+
+      .thumbEmpty {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .thumbImg {
+        width: 100%;
+        height: auto;
+        max-height: 220px;
+        object-fit: contain;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.1);
+      }
+
+      .list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 10px;
+      }
+
+      .li {
+        display: grid;
+        grid-template-columns: 64px 1fr;
+        gap: 10px;
+        align-items: center;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: 12px;
+        padding: 10px;
+        cursor: pointer;
+      }
+
+      .thumbWrap {
+        width: 64px;
+        height: 64px;
+        position: relative;
+      }
+
+      .li.sel {
+        border-color: rgba(110, 168, 254, 0.55);
+        box-shadow: 0 0 0 4px rgba(110, 168, 254, 0.12);
+      }
+
+      .li img {
+        width: 64px;
+        height: 64px;
+        object-fit: cover;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .modeToggles {
+        position: absolute;
+        right: 6px;
+        bottom: 6px;
+        display: flex;
+        gap: 6px;
+        z-index: 2;
+      }
+
+      .modeBtn {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(0, 0, 0, 0.35);
+        color: rgba(255, 255, 255, 0.9);
+        border-radius: 999px;
+        font-size: 11px;
+        padding: 4px 8px;
+        cursor: pointer;
+        line-height: 1;
+        user-select: none;
+      }
+
+      .modeBtn.on {
+        border-color: rgba(110, 168, 254, 0.75);
+        background: rgba(110, 168, 254, 0.22);
+        color: var(--text);
+      }
+
+      .modeBtn:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(110, 168, 254, 0.22);
+      }
+
+      .batchModeBtns {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .btn.tiny {
+        padding: 9px 10px;
+        font-size: 12px;
+      }
+
+
+      .li .meta {
+        display: grid;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .li .name {
+        font-size: 13px;
+        font-weight: 650;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .li .sub {
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .pill.ok {
+        border-color: rgba(52, 211, 153, 0.35);
+        background: rgba(52, 211, 153, 0.08);
+      }
+
+      .pill.err {
+        border-color: rgba(251, 113, 133, 0.35);
+        background: rgba(251, 113, 133, 0.08);
+      }
+
+      .resultBox {
+        border: 1px solid rgba(110, 168, 254, 0.32);
+        border-radius: var(--radius2);
+        background: linear-gradient(180deg, rgba(110, 168, 254, 0.12), rgba(255, 255, 255, 0.02));
+        padding: 12px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .resultHd {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .resultTitle {
+        font-size: 13px;
+        color: var(--text);
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+
+      .resultDownloadRow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .btn.ghost {
+        background: transparent;
+        border-style: dashed;
+      }
+
+      .enhancedImg {
+        width: 100%;
+        height: auto;
+        max-height: 420px;
+        object-fit: contain;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.1);
+        border: 1px solid var(--border);
+      }
+
+      .btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.045);
+        color: var(--text);
+        padding: 11px 12px;
+        border-radius: var(--radius2);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        transition: transform 0.08s ease, background 0.2s ease, border-color 0.2s ease;
+        user-select: none;
+      }
+
+      .btn:active {
+        transform: scale(0.99);
+      }
+
+      .btn.primary {
+        border-color: rgba(110, 168, 254, 0.45);
+        background: linear-gradient(180deg, rgba(110, 168, 254, 0.22), rgba(110, 168, 254, 0.10));
+      }
+
+      .btn.primary:focus {
+        outline: none;
+        box-shadow: 0 0 0 4px var(--ring);
+      }
+
+      .btn.danger {
+        border-color: rgba(251, 113, 133, 0.4);
+        background: linear-gradient(180deg, rgba(251, 113, 133, 0.18), rgba(251, 113, 133, 0.06));
+      }
+
+      .btn[disabled] {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .btn:focus {
+        outline: none;
+        box-shadow: 0 0 0 4px var(--ring);
+      }
+
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+
+      .status {
+        padding: 12px;
+        border-radius: var(--radius2);
+        border: 1px dashed var(--border);
+        background: rgba(255, 255, 255, 0.03);
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      .status .badge {
+        width: 10px;
+        height: 10px;
+        margin-top: 3px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.25);
+      }
+
+      .status.ok .badge {
+        background: var(--ok);
+        box-shadow: 0 0 0 6px rgba(52, 211, 153, 0.14);
+      }
+
+      .status.err .badge {
+        background: var(--danger);
+        box-shadow: 0 0 0 6px rgba(251, 113, 133, 0.14);
+      }
+
+      .status .msg {
+        display: grid;
+        gap: 4px;
+      }
+
+      .status .msg strong {
+        font-size: 13px;
+      }
+
+      .status .msg span {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+
+      .preview {
+        padding: 14px 16px 16px;
+      }
+
+      .preview .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .preview .top .meta {
+        display: grid;
+        gap: 5px;
+      }
+
+      .preview .top .meta strong {
+        font-size: 14px;
+      }
+
+      .preview .top .meta span {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .batchActions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 12px;
+      }
+
+      .promptBlock {
+        margin-top: 14px;
+        display: grid;
+        gap: 8px;
+      }
+
+      .promptBlock .fieldLabel {
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .promptTa {
+        width: 100%;
+        min-height: 120px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius2);
+        background: rgba(0, 0, 0, 0.2);
+        color: var(--text);
+        font-size: 13px;
+        line-height: 1.5;
+        resize: vertical;
+        font-family: inherit;
+      }
+
+      .promptTa:focus {
+        outline: none;
+        box-shadow: 0 0 0 4px var(--ring);
+      }
+
+      .compareScroll {
+        max-height: min(72vh, 880px);
+        overflow-y: auto;
+        padding-right: 4px;
+        margin-top: 4px;
+      }
+
+      .compareAllEmpty {
+        text-align: center;
+        color: var(--muted);
+        padding: 28px 12px;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .compareAllList {
+        display: grid;
+        gap: 10px;
+      }
+
+      .compareRow {
+        border: 1px solid var(--border);
+        border-radius: var(--radius2);
+        background: rgba(255, 255, 255, 0.02);
+        overflow: hidden;
+      }
+
+      .compareRowHd {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+      }
+
+      .compareRowName {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 1;
+        min-width: 0;
+        color: var(--text);
+      }
+
+      .compareRowPair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        padding: 8px;
+      }
+
+      .miniPanel {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+        background: rgba(0, 0, 0, 0.14);
+      }
+
+      .miniPhd {
+        font-size: 11px;
+        color: var(--muted);
+        padding: 5px 8px;
+        border-bottom: 1px solid var(--border);
+        letter-spacing: 0.02em;
+      }
+
+      .miniCell {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 72px;
+        max-height: 132px;
+        padding: 6px;
+      }
+
+      .miniCompareImg {
+        display: block;
+        max-width: 100%;
+        max-height: 120px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+      }
+
+      .miniComparePh {
+        font-size: 11px;
+        color: var(--muted);
+        text-align: center;
+        padding: 8px 6px;
+        line-height: 1.45;
+      }
+
+      .miniComparePh.err {
+        color: #fb7185;
+      }
+
+      .footer-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+
+      .small {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      #logPanel {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        width: min(360px, calc(100vw - 32px));
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.42);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        overflow: hidden;
+        z-index: 50;
+        pointer-events: auto;
+      }
+
+      #logPanel .hd {
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      #logPanel .hd strong {
+        font-size: 12px;
+        color: var(--text);
+        letter-spacing: 0.02em;
+      }
+
+      #logPanel .bd {
+        padding: 10px 12px 12px;
+      }
+
+      #logList {
+        max-height: 160px;
+        overflow: auto;
+        display: grid;
+        gap: 6px;
+      }
+
+      .logItem {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 12px;
+        line-height: 1.35;
+        color: rgba(255, 255, 255, 0.88);
+      }
+
+      .logTs {
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+        color: rgba(255, 255, 255, 0.55);
+      }
+
+      .logIcon {
+        flex-shrink: 0;
+        width: 18px;
+        text-align: center;
+        font-size: 12px;
+        margin-top: 1px;
+      }
+
+      .logMsg {
+        word-break: break-word;
+      }
+
+      .logIcon.ok {
+        color: #34d399;
+      }
+      .logIcon.info {
+        color: #6ea8fe;
+      }
+      .logIcon.warn {
+        color: #fbbf24;
+      }
+      .logIcon.err {
+        color: #fb7185;
+      }
+
+      #exportLogBtn {
+        padding: 7px 10px;
+        font-size: 12px;
+      }
+
+      .spinner {
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        border: 2px solid rgba(255, 255, 255, 0.28);
+        border-top-color: rgba(255, 255, 255, 0.9);
+        animation: spin 0.9s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .spinner {
+          animation: none;
+        }
+        .btn {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="shell">
+        <div class="topbar">
+          <div class="brand">
+            <h1>AI 图片超清化工具</h1>
+            <p>通过本地代理调用火山方舟「图片生成」图生图（Seedream），对列表中的图片逐张变清晰。</p>
+          </div>
+          <div class="chip" id="fileChip">未选择图片</div>
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <div class="hd">
+              <strong><span class="dot"></span>处理设置</strong>
+            </div>
+            <div class="bd">
+              <div class="section">
+                <div class="label">
+                  <span>1. 上传图片</span>
+                  <span id="dimHint">—</span>
+                </div>
+
+                <div
+                  class="dropzone"
+                  id="dropzone"
+                  role="button"
+                  tabindex="0"
+                  aria-label="点击选择或拖拽上传 JPEG/PNG 图片"
+                  title="点击选择或拖拽上传图片"
+                >
+                  <div class="dz-main">
+                    <div class="dz-title">点击选择或拖拽上传</div>
+                    <div class="dz-sub">仅支持 JPEG / PNG</div>
+                  </div>
+                  <div class="dz-cta">选择图片</div>
+                </div>
+
+                <div class="urlRow">
+                  <input
+                    class="urlInput"
+                    id="urlInput"
+                    type="text"
+                    inputmode="url"
+                    autocomplete="off"
+                    placeholder="粘贴图片 URL，例如 https://.../a.png"
+                    aria-label="图片 URL"
+                  />
+                  <button class="btn primary urlBtn" id="urlLoadBtn" type="button">
+                    添加到列表
+                  </button>
+                </div>
+
+                <div class="thumbBox" id="thumbBox" aria-live="polite">
+                  <div class="thumbEmpty" id="thumbEmpty">上传后预览会显示在这里</div>
+                  <ul class="list" id="previewList" style="display:none;"></ul>
+                </div>
+
+                <div class="batchActions" id="batchActions">
+                  <button class="btn primary" id="enhanceAllBtn" type="button" disabled>
+                    <span id="enhanceAllBtnText">全部增强</span>
+                  </button>
+                  <div class="batchModeBtns">
+                    <button class="btn tiny" id="allNormalBtn" type="button" disabled>全部正常底</button>
+                    <button class="btn tiny" id="allTransparentBtn" type="button" disabled>全部透明底</button>
+                  </div>
+                </div>
+
+                <div class="promptBlock" id="promptBlock">
+                  <label class="fieldLabel" for="prependPrompt">前置提示词</label>
+                  <textarea
+                    id="prependPrompt"
+                    class="promptTa"
+                    spellcheck="false"
+                    aria-label="前置提示词"
+                  ></textarea>
+                  <div class="hint">将拼入方舟图生图请求的 <code>prompt</code>；可按需修改以控制修复风格。</div>
+                </div>
+
+                <div class="resultBox" id="enhancedBox" style="display:none;">
+                  <div class="resultHd">
+                    <div class="resultTitle">增强结果（高清）</div>
+                    <div class="footer-actions" style="margin:0;">
+                      <button class="btn" id="downloadAllBtn" type="button" disabled>一键下载全部</button>
+                    </div>
+                  </div>
+                  <ul class="list" id="resultList"></ul>
+                </div>
+
+                <div class="row">
+                  <button class="btn danger" id="clearBtn" type="button" disabled title="清除当前图片">
+                    清除
+                  </button>
+                </div>
+
+                <input id="fileInput" type="file" accept="image/jpeg,image/png" multiple />
+
+                <div class="hint">
+                  上传或添加 URL 后，点击「全部增强」逐张调用方舟图生图；右侧可滚动查看原图与生成结果对照。
+                </div>
+              </div>
+
+              <div class="status" id="statusBox" role="status" aria-live="polite" style="margin-top: 12px;">
+                <span class="badge" aria-hidden="true"></span>
+                <div class="msg">
+                  <strong>等待图片</strong>
+                  <span>选择图片后即可开始处理。</span>
+                </div>
+              </div>
+
+              <div class="small" style="margin-top: 10px;">
+                提醒：方舟图生图需在 <code>.env</code> 中配置 <code>ARK_API_KEY</code>（Bearer），与旧版视觉服务 AK/SK 不同；可选
+                <code>ARK_IMAGE_MODEL</code> 覆盖默认模型 ID。运行 <code>npm run dev</code> 启动本地代理。
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="hd">
+              <strong><span class="dot"></span>预览结果</strong>
+            </div>
+            <div class="preview">
+              <div class="top">
+                <div class="meta">
+                  <strong>逐张对照（全部图片）</strong>
+                  <span id="timeMeta">—</span>
+                </div>
+              </div>
+
+              <div class="compareScroll" id="compareScroll">
+                <div class="compareAllEmpty" id="compareAllEmpty">请先上传图片</div>
+                <div id="compareAllList" class="compareAllList" style="display: none"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="logPanel" aria-live="polite" aria-label="操作日志">
+      <div class="hd">
+        <strong>日志</strong>
+        <button class="btn" id="exportLogBtn" type="button">导出日志</button>
+      </div>
+      <div class="bd">
+        <div id="logList"></div>
+      </div>
+    </div>
+
+    <script>
+      // Optional dependency for "download all" (ZIP)
+      // Loaded via CDN at the end of body for minimal impact.
+      const els = {
+        clearBtn: document.getElementById("clearBtn"),
+        dropzone: document.getElementById("dropzone"),
+        fileInput: document.getElementById("fileInput"),
+        fileChip: document.getElementById("fileChip"),
+        dimHint: document.getElementById("dimHint"),
+        thumbBox: document.getElementById("thumbBox"),
+        thumbEmpty: document.getElementById("thumbEmpty"),
+        previewList: document.getElementById("previewList"),
+        enhancedBox: document.getElementById("enhancedBox"),
+        resultList: document.getElementById("resultList"),
+        enhanceAllBtn: document.getElementById("enhanceAllBtn"),
+        enhanceAllBtnText: document.getElementById("enhanceAllBtnText"),
+        allNormalBtn: document.getElementById("allNormalBtn"),
+        allTransparentBtn: document.getElementById("allTransparentBtn"),
+        prependPrompt: document.getElementById("prependPrompt"),
+        downloadAllBtn: document.getElementById("downloadAllBtn"),
+        urlInput: document.getElementById("urlInput"),
+        urlLoadBtn: document.getElementById("urlLoadBtn"),
+        statusBox: document.getElementById("statusBox"),
+        compareAllList: document.getElementById("compareAllList"),
+        compareAllEmpty: document.getElementById("compareAllEmpty"),
+        timeMeta: document.getElementById("timeMeta"),
+        exportLogBtn: document.getElementById("exportLogBtn"),
+        logList: document.getElementById("logList"),
+      };
+
+      // ========= Lightweight log system =========
+      const _allLogs = [];
+
+      function _pad2(n) {
+        return String(n).padStart(2, "0");
+      }
+
+      function _hms(d) {
+        return `${_pad2(d.getHours())}:${_pad2(d.getMinutes())}:${_pad2(d.getSeconds())}`;
+      }
+
+      function addLog(level, message) {
+        const now = new Date();
+        const lv = level === "success" ? "success" : level === "error" ? "error" : level === "warn" ? "warn" : "info";
+        const msg = String(message || "").trim();
+        const entry = { ts: now, level: lv, message: msg };
+        _allLogs.push(entry);
+
+        if (!els.logList) return;
+        const recent = _allLogs.slice(-5);
+        const icon = (l) => (l === "success" ? "✓" : l === "error" ? "✗" : l === "warn" ? "⚠" : "ℹ");
+        const cls = (l) => (l === "success" ? "ok" : l === "error" ? "err" : l === "warn" ? "warn" : "info");
+        els.logList.innerHTML = recent
+          .map((x) => {
+            const t = _hms(x.ts);
+            return `<div class="logItem"><span class="logTs">${t}</span><span class="logIcon ${cls(x.level)}">${icon(
+              x.level
+            )}</span><span class="logMsg">${escapeAttr(x.message)}</span></div>`;
+          })
+          .join("");
+        els.logList.scrollTop = els.logList.scrollHeight;
+      }
+
+      window.addLog = addLog;
+
+      function exportAllLogs() {
+        const pad = _pad2;
+        const d = new Date();
+        const fn = `enhance-log_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(
+          d.getMinutes()
+        )}-${pad(d.getSeconds())}.txt`;
+        const lv = (l) => (l === "success" ? "SUCCESS" : l === "error" ? "ERROR" : l === "warn" ? "WARN" : "INFO");
+        const lines = _allLogs.map((x) => `[${_hms(x.ts)}] [${lv(x.level)}] ${x.message}`);
+        const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fn;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      }
+
+      let items = []; // 多图队列
+      window.items = items;
+      let batchRunning = false;
+      let selectedCompareId = null; // 左侧列表高亮（可选）
+
+      function revokeAllItemUrls() {
+        for (const it of items) {
+          if (it.objectUrl) {
+            try {
+              URL.revokeObjectURL(it.objectUrl);
+            } catch {
+              // ignore
+            }
+            it.objectUrl = null;
+          }
+        }
+      }
+
+      function setStatus(kind, title, detail) {
+        els.statusBox.classList.remove("ok", "err");
+        if (kind === "ok") els.statusBox.classList.add("ok");
+        if (kind === "err") els.statusBox.classList.add("err");
+        els.statusBox.querySelector("strong").textContent = title;
+        const msgSpan = els.statusBox.querySelector(".msg span");
+        if (msgSpan) msgSpan.textContent = detail;
+      }
+
+      function setBusy(isBusy) {
+        const hasAny = items.length > 0;
+        els.clearBtn.disabled = !hasAny || isBusy;
+        els.enhanceAllBtn.disabled = !hasAny || isBusy;
+        els.allNormalBtn.disabled = !hasAny || isBusy;
+        els.allTransparentBtn.disabled = !hasAny || isBusy;
+        els.downloadAllBtn.disabled = !items.some((x) => x.resultUrl || x.resultDataUrl) || isBusy;
+        els.dropzone.classList.toggle("disabled", isBusy);
+        els.dropzone.setAttribute("aria-disabled", isBusy ? "true" : "false");
+        els.dropzone.style.pointerEvents = isBusy ? "none" : "";
+        els.urlInput.disabled = isBusy;
+        els.urlLoadBtn.disabled = isBusy;
+        if (els.prependPrompt) els.prependPrompt.disabled = isBusy;
+
+        if (isBusy) {
+          els.enhanceAllBtnText.innerHTML = "";
+          const sp = document.createElement("span");
+          sp.className = "spinner";
+          els.enhanceAllBtnText.appendChild(sp);
+          els.enhanceAllBtnText.appendChild(document.createTextNode(" 处理中"));
+        } else {
+          els.enhanceAllBtnText.textContent = "全部增强";
+        }
+      }
+
+      function formatBytes(n) {
+        const v = Number(n) || 0;
+        if (v < 1024) return `${v}B`;
+        const kb = v / 1024;
+        if (kb < 1024) return `${kb.toFixed(1)}KB`;
+        const mb = kb / 1024;
+        if (mb < 1024) return `${mb.toFixed(1)}MB`;
+        const gb = mb / 1024;
+        return `${gb.toFixed(1)}GB`;
+      }
+
+      function setFileChipCount() {
+        if (items.length === 0) {
+          els.fileChip.textContent = "未选择图片";
+          return;
+        }
+        els.fileChip.textContent = `已选择 ${items.length} 张`;
+      }
+
+      function escapeAttr(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/"/g, "&quot;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      function itemStatusPill(it) {
+        const status = it.status || "ready";
+        const statusText =
+          status === "ready"
+            ? "待增强"
+            : status === "submitting"
+              ? "提交中"
+              : status === "polling"
+                ? "查询中"
+                : status === "done"
+                  ? "已完成"
+                  : status === "error"
+                    ? "失败"
+                    : status;
+        const pillClass = status === "done" ? "pill ok" : status === "error" ? "pill err" : "pill";
+        return { statusText, pillClass };
+      }
+
+      function renderPreviewList() {
+        if (items.length === 0) {
+          els.previewList.style.display = "none";
+          els.thumbEmpty.style.display = "block";
+          els.previewList.innerHTML = "";
+          return;
+        }
+
+        els.thumbEmpty.style.display = "none";
+        els.previewList.style.display = "grid";
+        els.previewList.innerHTML = items
+          .map((it) => {
+            const { statusText, pillClass } = itemStatusPill(it);
+            const thumb = it.objectUrl ? it.objectUrl : "";
+            const name = it.name || "图片";
+            const sub = `${formatBytes(it.size)} · ${it.type || "image"}`;
+            const mode = it.promptMode === "transparent" ? "transparent" : "normal";
+            return `
+              <li class="li${it.id === selectedCompareId ? " sel" : ""}" data-id="${it.id}">
+                <div class="thumbWrap">
+                  <img src="${thumb}" alt="${name}" />
+                  <div class="modeToggles" data-mode-wrap="1">
+                    <button class="modeBtn${mode === "normal" ? " on" : ""}" data-mode="normal" type="button">正常</button>
+                    <button class="modeBtn${mode === "transparent" ? " on" : ""}" data-mode="transparent" type="button">透明</button>
+                  </div>
+                </div>
+                <div class="meta">
+                  <div class="name" title="${name}">${name}</div>
+                  <div class="sub">
+                    <span>${sub}</span>
+                    <span class="${pillClass}">${statusText}</span>
+                    ${it.error ? `<span class="pill err" title="${it.error}">查看错误</span>` : ""}
+                  </div>
+                </div>
+              </li>
+            `;
+          })
+          .join("");
+      }
+
+      function renderResultList() {
+        const done = items.filter((it) => it.resultUrl || it.resultDataUrl);
+        if (done.length === 0) {
+          els.enhancedBox.style.display = "none";
+          els.resultList.innerHTML = "";
+          return;
+        }
+
+        els.enhancedBox.style.display = "grid";
+        els.resultList.innerHTML = done
+          .map((it, idx) => {
+            const displayUrl = it.resultDataUrl || (it.resultUrl ? proxiedImageUrl(it.resultUrl) : "");
+            const safeName = (it.name || `enhanced_${idx + 1}`).replace(/[\\/:*?"<>|]+/g, "_");
+            return `
+              <li class="li">
+                <img src="${displayUrl}" alt="${it.name || "增强结果"}" />
+                <div class="meta">
+                  <div class="name" title="${it.name || ""}">${it.name || `结果 ${idx + 1}`}</div>
+                  <div class="sub">
+                    <div class="resultDownloadRow">
+                      <button type="button" class="btn primary" data-dl-full="${it.id}">下载</button>
+                      <button type="button" class="btn ghost" data-dl-match="${it.id}" title="按上传图宽高导出（canvas、无平滑）">
+                        下载原尺寸图
+                      </button>
+                    </div>
+                    <span class="pill" title="方舟图生图模型">${ARK_IMAGE_MODEL}</span>
+                  </div>
+                </div>
+              </li>
+            `;
+          })
+          .join("");
+      }
+
+      function proxiedImageUrl(remoteUrl) {
+        return `/api/proxy-image?url=${encodeURIComponent(remoteUrl)}`;
+      }
+
+      async function measureOrigSize(it) {
+        if (!it || !it.objectUrl) return;
+        if (it.origWidth > 0 && it.origHeight > 0) return;
+        await new Promise((resolve) => {
+          const im = new Image();
+          im.decoding = "async";
+          im.onload = () => {
+            it.origWidth = im.naturalWidth || im.width || 0;
+            it.origHeight = im.naturalHeight || im.height || 0;
+            resolve();
+          };
+          im.onerror = () => resolve();
+          im.src = it.objectUrl;
+        });
+      }
+
+      /** 拉取 API 返回的增强图原始字节（不经过 canvas 缩放）。 */
+      async function fetchFullResBlob(it) {
+        if (!it || (!it.resultUrl && !it.resultDataUrl)) throw new Error("无增强结果");
+        if (it.resultDataUrl) {
+          const r = await fetch(it.resultDataUrl);
+          if (!r.ok) throw new Error("读取结果图失败");
+          return await r.blob();
+        }
+        const r = await fetch(proxiedImageUrl(it.resultUrl));
+        if (!r.ok) throw new Error(`拉取结果图失败：HTTP ${r.status}`);
+        return await r.blob();
+      }
+
+      window.fetchFullResBlob = fetchFullResBlob;
+
+      /** 下载 API 全分辨率结果，并在控制台打印像素尺寸。 */
+      async function downloadFullResolution(it) {
+        const blob = await fetchFullResBlob(it);
+        const outUrl = URL.createObjectURL(blob);
+        const img = await new Promise((resolve, reject) => {
+          const im = new Image();
+          im.decoding = "async";
+          im.onload = () => resolve(im);
+          im.onerror = () => reject(new Error("结果图解码失败"));
+          im.src = outUrl;
+        });
+        console.log("[download]", {
+          mode: "api_full",
+          name: it.name || "",
+          width: img.naturalWidth,
+          height: img.naturalHeight,
+          blobBytes: blob.size,
+        });
+        const ext =
+          blob.type.includes("png") || String(it.name || "").toLowerCase().endsWith(".png") ? ".png" : ".jpg";
+        const safe = (it.name || "image").replace(/[\\/:*?"<>|]+/g, "_").replace(/\.(jpe?g|png)$/i, "");
+        const a = document.createElement("a");
+        a.href = outUrl;
+        a.download = `${safe}_enhanced${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(outUrl), 60_000);
+        addLog("info", `📥 下载单张：${it.name || "图片"}（API 原分辨率 ${img.naturalWidth}×${img.naturalHeight}）`);
+      }
+
+      /**
+       * 备选：按上传图 natural 尺寸导出（canvas），关闭平滑插值以减轻涂抹感。
+       */
+      async function buildMatchOrigExportBlob(it) {
+        if (!it || (!it.resultUrl && !it.resultDataUrl)) throw new Error("无增强结果");
+        await measureOrigSize(it);
+        const w = it.origWidth;
+        const h = it.origHeight;
+        if (!w || !h) throw new Error("无法读取原图尺寸");
+
+        const resultSrc = it.resultDataUrl || proxiedImageUrl(it.resultUrl);
+        const rImg = await new Promise((resolve, reject) => {
+          const im = new Image();
+          im.decoding = "async";
+          im.onload = () => resolve(im);
+          im.onerror = () => reject(new Error("结果图加载失败"));
+          im.src = resultSrc;
+        });
+
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(rImg, 0, 0, w, h);
+
+        console.log("[download]", {
+          mode: "match_upload_canvas",
+          name: it.name || "",
+          canvasWidth: w,
+          canvasHeight: h,
+          sourceWidth: rImg.naturalWidth,
+          sourceHeight: rImg.naturalHeight,
+          imageSmoothingEnabled: false,
+        });
+
+        const mime = String(it.type || "").toLowerCase().includes("png") ? "image/png" : "image/jpeg";
+        const quality = mime === "image/jpeg" ? 0.92 : undefined;
+
+        return new Promise((resolve, reject) => {
+          canvas.toBlob(
+            (blob) => {
+              if (blob) resolve(blob);
+              else reject(new Error("导出失败"));
+            },
+            mime,
+            quality
+          );
+        });
+      }
+
+      async function downloadMatchOrigDimensions(it) {
+        const blob = await buildMatchOrigExportBlob(it);
+        const outUrl = URL.createObjectURL(blob);
+        const ext =
+          String(it.name || "").toLowerCase().endsWith(".png") || String(it.type || "").includes("png")
+            ? ".png"
+            : ".jpg";
+        const safe = (it.name || "image").replace(/[\\/:*?"<>|]+/g, "_").replace(/\.(jpe?g|png)$/i, "");
+        const a = document.createElement("a");
+        a.href = outUrl;
+        a.download = `${safe}_enhanced_origpx${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(outUrl), 60_000);
+        addLog("info", `📥 下载单张：${it.name || "图片"}（原图尺寸导出）`);
+      }
+
+      function renderCompareList() {
+        if (!items.length) {
+          els.compareAllEmpty.style.display = "block";
+          els.compareAllList.style.display = "none";
+          els.compareAllList.innerHTML = "";
+          els.dimHint.textContent = "—";
+          return;
+        }
+
+        els.compareAllEmpty.style.display = "none";
+        els.compareAllList.style.display = "grid";
+        els.dimHint.textContent = `共 ${items.length} 张 · 右侧逐张对照`;
+
+        els.compareAllList.innerHTML = items
+          .map((it) => {
+            const name = it.name || "图片";
+            const nameAttr = escapeAttr(name);
+            const { statusText, pillClass } = itemStatusPill(it);
+            const hasResult = !!(it.resultDataUrl || it.resultUrl);
+            const origSrc = it.objectUrl ? escapeAttr(it.objectUrl) : "";
+            const mode = it.promptMode === "transparent" ? "transparent" : "normal";
+
+            let rightInner;
+            if (it.status === "error" && !hasResult) {
+              const errShort = escapeAttr(String(it.error || "未知错误").slice(0, 120));
+              rightInner = `<div class="miniComparePh err">${errShort}</div>`;
+            } else if (hasResult) {
+              const src = it.resultDataUrl ? escapeAttr(it.resultDataUrl) : escapeAttr(proxiedImageUrl(it.resultUrl));
+              rightInner = `<img class="miniCompareImg" src="${src}" alt="超清" loading="lazy" />`;
+            } else {
+              rightInner = `<div class="miniComparePh">暂未增强</div>`;
+            }
+
+            const leftInner = origSrc
+              ? `<img class="miniCompareImg" src="${origSrc}" alt="" loading="lazy" />`
+              : `<div class="miniComparePh">—</div>`;
+
+            return `
+              <div class="compareRow">
+                <div class="compareRowHd">
+                  <span class="compareRowName" title="${nameAttr}">${nameAttr}</span>
+                  <span style="display:flex; gap:8px; align-items:center;">
+                    <span class="modeToggles" style="position:static; right:auto; bottom:auto;">
+                      <button class="modeBtn${mode === "normal" ? " on" : ""}" data-mode="normal" data-id="${it.id}" type="button">正常</button>
+                      <button class="modeBtn${mode === "transparent" ? " on" : ""}" data-mode="transparent" data-id="${it.id}" type="button">透明</button>
+                    </span>
+                    <span class="${pillClass}">${statusText}</span>
+                  </span>
+                </div>
+                <div class="compareRowPair">
+                  <div class="miniPanel">
+                    <div class="miniPhd">原图</div>
+                    <div class="miniCell">${leftInner}</div>
+                  </div>
+                  <div class="miniPanel">
+                    <div class="miniPhd">API 超清</div>
+                    <div class="miniCell">${rightInner}</div>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function isAllowedImageFile(file) {
+        if (!file) return false;
+        const nameOk = /\.(jpe?g|png)$/i.test(file.name || "");
+        const type = String(file.type || "").toLowerCase();
+        const typeOk = type.includes("jpeg") || type.includes("png");
+        return typeOk || nameOk;
+      }
+
+      function nextId() {
+        return `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      }
+
+      function resetUiAfterItemsChange() {
+        ensureSelectedCompareId();
+        setFileChipCount();
+        renderPreviewList();
+        renderResultList();
+        renderCompareList();
+        const hasAny = items.length > 0;
+        els.clearBtn.disabled = !hasAny;
+        els.enhanceAllBtn.disabled = !hasAny;
+      }
+
+      function addFiles(fileList) {
+        const files = Array.from(fileList || []);
+        const accepted = files.filter(isAllowedImageFile);
+        if (accepted.length === 0) {
+          setStatus("err", "未添加图片", "请选择 JPEG/PNG 图片。");
+          addLog("warn", "⚠ 未添加图片：仅支持 JPEG/PNG");
+          return;
+        }
+
+        for (const file of accepted) {
+          const objectUrl = URL.createObjectURL(file);
+          items.push({
+            id: nextId(),
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            file,
+            inputUrl: null,
+            objectUrl,
+            status: "ready",
+            taskId: null,
+            resultUrl: null,
+            resultDataUrl: null,
+            error: null,
+            origWidth: null,
+            origHeight: null,
+            promptMode: "normal",
+            customPrompt: null,
+          });
+        }
+        window.items = items;
+
+        const newItems = items.slice(-accepted.length);
+        void Promise.all(newItems.map((it) => measureOrigSize(it))).then(() => {
+          renderCompareList();
+        });
+
+        addLog(
+          "info",
+          `📤 上传图片 ${accepted.length} 张：${accepted
+            .slice(0, 5)
+            .map((f) => f.name)
+            .join(", ")}${accepted.length > 5 ? " …" : ""}`
+        );
+
+        setStatus("ok", "图片已添加", `已添加 ${accepted.length} 张图片，可点击“全部增强”。`);
+        resetUiAfterItemsChange();
+        setBusy(false);
+      }
+
+      async function addUrlToList(url) {
+        const cleaned = String(url || "").trim();
+        if (!cleaned) throw new Error("请输入图片 URL");
+        if (!/^https?:\/\//i.test(cleaned)) throw new Error("URL 必须以 http:// 或 https:// 开头");
+
+        setStatus("ok", "正在添加 URL…", "正在下载并验证图片格式。");
+
+        let res;
+        try {
+          res = await fetch(cleaned, { mode: "cors" });
+        } catch {
+          throw new Error("下载失败：可能是网络问题或跨域限制导致无法获取图片");
+        }
+        if (!res.ok) throw new Error(`下载失败：HTTP ${res.status}`);
+
+        const blob = await res.blob();
+        const isJpeg = blob.type === "image/jpeg" || blob.type === "image/jpg";
+        const isPng = blob.type === "image/png";
+        const byExt = /\.(jpe?g|png)$/i.test(cleaned.split("?")[0]);
+        if (!(isJpeg || isPng || byExt)) throw new Error("仅支持 JPEG/PNG 图片");
+
+        const objectUrl = URL.createObjectURL(blob);
+        items.push({
+          id: nextId(),
+          name: cleaned.split("/").pop() || "from_url",
+          size: blob.size || 0,
+          type: blob.type || "image",
+          file: null,
+          inputUrl: cleaned,
+          objectUrl,
+          status: "ready",
+          taskId: null,
+          resultUrl: null,
+          resultDataUrl: null,
+          error: null,
+          origWidth: null,
+          origHeight: null,
+          promptMode: "normal",
+          customPrompt: null,
+        });
+        window.items = items;
+
+        void measureOrigSize(items[items.length - 1]).then(() => renderCompareList());
+
+        addLog("info", `📤 添加图片 URL：${cleaned}`);
+
+        setStatus("ok", "URL 已添加", "已加入列表，可点击“全部增强”。");
+        resetUiAfterItemsChange();
+      }
+
+      // ========= 火山方舟 Seedream 图生图（POST .../images/generations，经本地代理 Bearer） =========
+      /** 与 .env 中 ARK_IMAGE_MODEL 对齐；对应「图片生成 4.5 / Seedream」系模型 ID */
+      const ARK_IMAGE_MODEL = "doubao-seedream-4-5-251128";
+      const PROMPT_NORMAL =
+        "将这张图片处理为极致清晰、边缘平滑的超高清图像。修复所有模糊，消除锯齿和像素感。忠实于原图构图和主体，保持色彩自然，保留原始背景。";
+      const PROMPT_TRANSPARENT =
+        "对这张抠图图片中的主体进行无损放大和清晰度增强，消除边缘锯齿和模糊。必须严格保留原图的透明背景，绝对禁止在透明区域添加任何内容。保持原始轮廓和色彩不变。";
+      const DEFAULT_PREPEND_PROMPT = PROMPT_NORMAL;
+
+      async function fileToBinaryBase64(file) {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let binary = "";
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          const sub = bytes.subarray(i, i + chunk);
+          let part = "";
+          for (let j = 0; j < sub.length; j++) part += String.fromCharCode(sub[j]);
+          binary += part;
+        }
+        return btoa(binary);
+      }
+
+      function ensureSelectedCompareId() {
+        if (!items.length) {
+          selectedCompareId = null;
+          return;
+        }
+        if (!selectedCompareId || !items.some((x) => x.id === selectedCompareId)) {
+          selectedCompareId = items[0].id;
+        }
+      }
+
+      async function fileToDataUrl(file) {
+        const b64 = await fileToBinaryBase64(file);
+        const mime = (file && file.type) || "image/jpeg";
+        return `data:${mime};base64,${b64}`;
+      }
+
+      function getPromptForMode(mode) {
+        return mode === "transparent" ? PROMPT_TRANSPARENT : PROMPT_NORMAL;
+      }
+
+      function getPromptForItem(it) {
+        if (it && it.customPrompt && String(it.customPrompt).trim()) return String(it.customPrompt).trim();
+        const mode = it && it.promptMode === "transparent" ? "transparent" : "normal";
+        return getPromptForMode(mode);
+      }
+
+      function syncPromptEditorFromSelected() {
+        if (!els.prependPrompt) return;
+        const it = items.find((x) => x.id === selectedCompareId);
+        if (!it) return;
+        els.prependPrompt.value = getPromptForItem(it);
+      }
+
+      function setItemMode(it, mode) {
+        if (!it) return;
+        const next = mode === "transparent" ? "transparent" : "normal";
+        const prev = it.promptMode === "transparent" ? "transparent" : "normal";
+        if (prev === next) return;
+        it.promptMode = next;
+        // 切换模式后使用对应预置提示词，避免旧自定义文案与模式冲突
+        it.customPrompt = null;
+        addLog("info", `🔘 切换模式：${it.name || "图片"} → ${next === "transparent" ? "透明背景" : "正常背景"}`);
+      }
+
+      async function runArkImageGenerations(it) {
+        const prompt = getPromptForItem(it);
+        const images = [];
+        if (it.inputUrl) images.push(String(it.inputUrl).trim());
+        else if (it.file) images.push(await fileToDataUrl(it.file));
+        else throw new Error("无图片输入");
+
+        const res = await fetch("/api/ark/images/generations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: ARK_IMAGE_MODEL,
+            prompt,
+            images,
+            watermark: false,
+            response_format: "url",
+            size: "2K",
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg =
+            (json.error && (json.error.message || json.error)) ||
+            json.message ||
+            json.error ||
+            `图生图请求失败：HTTP ${res.status}`;
+          throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+        }
+        const d0 = Array.isArray(json.data) && json.data[0];
+        if (!d0) {
+          const errMsg = json.error && (json.error.message || json.error.code);
+          throw new Error(errMsg ? String(errMsg) : "无生成结果（data 为空）");
+        }
+        if (d0.url) return { imageUrl: d0.url };
+        if (d0.b64_json) return { imageBase64: d0.b64_json };
+        throw new Error("结果中缺少 url 或 b64_json");
+      }
+
+      async function enhanceOneItem(it, index, total) {
+        it.status = "submitting";
+        it.error = null;
+        it.taskId = null;
+        renderPreviewList();
+        renderCompareList();
+
+        await measureOrigSize(it);
+
+        setStatus("ok", "处理中", `正在图生图第 ${index + 1}/${total} 张：${it.name || "图片"}`);
+        const t0 = performance.now();
+
+        const result = await runArkImageGenerations(it);
+
+        if (result.imageUrl) {
+          it.resultUrl = result.imageUrl;
+          it.resultDataUrl = null;
+        } else if (result.imageBase64) {
+          it.resultDataUrl = `data:image/png;base64,${result.imageBase64}`;
+          it.resultUrl = null;
+        } else {
+          throw new Error("增强结果为空");
+        }
+
+        it.status = "done";
+        renderPreviewList();
+        renderCompareList();
+        const dt = performance.now() - t0;
+        addLog("success", `✅ 增强成功：${it.name || "图片"}（${(dt / 1000).toFixed(1)}s）`);
+      }
+
+      async function runPool(jobs, concurrency) {
+        // 更稳妥的并发池：避免 idx++ 在 await 边界产生竞态
+        let next = 0;
+        async function worker() {
+          for (;;) {
+            const my = next++;
+            if (my >= jobs.length) return;
+            await jobs[my]();
+          }
+        }
+        const n = Math.max(1, Math.min(concurrency, jobs.length));
+        await Promise.all(Array.from({ length: n }, () => worker()));
+      }
+
+      async function enhanceAll({ mode = "sequential", concurrency = 2 } = {}) {
+        if (batchRunning) return;
+        if (items.length === 0) return;
+        batchRunning = true;
+
+        // reset previous results
+        for (const it of items) {
+          it.taskId = null;
+          it.resultUrl = null;
+          it.resultDataUrl = null;
+          it.error = null;
+          it.status = "ready";
+        }
+        renderPreviewList();
+        renderResultList();
+        els.downloadAllBtn.disabled = true;
+        renderCompareList();
+
+        setBusy(true);
+        const started = performance.now();
+        try {
+          setStatus("ok", "处理中", "正在批量调用方舟图生图…");
+          const cN = items.filter((x) => (x.promptMode || "normal") !== "transparent").length;
+          const cT = items.length - cN;
+          addLog("info", `🚀 开始增强：${items.length} 张（正常 ${cN} / 透明 ${cT}）`);
+
+          const jobs = items.map((it, index) => async () => {
+            try {
+              await enhanceOneItem(it, index, items.length);
+            } catch (e) {
+              it.status = "error";
+              it.error = e && e.message ? e.message : "未知错误";
+              renderPreviewList();
+              renderCompareList();
+              addLog("error", `❌ 增强失败：${it.name || "图片"} · ${it.error}`);
+            }
+          });
+
+          // 默认顺序执行：每张图独立 submit + poll，避免并发触发限流导致“只有第一张成功”
+          if (mode === "sequential") {
+            for (const j of jobs) await j();
+          } else {
+            await runPool(jobs, concurrency);
+          }
+
+          const ended = performance.now();
+          renderResultList();
+          els.downloadAllBtn.disabled = !items.some((x) => x.resultUrl || x.resultDataUrl);
+          els.timeMeta.textContent = `耗时 ${(ended - started).toFixed(0)}ms`;
+          setStatus("ok", "批量完成", "已生成结果列表，可一键下载全部。");
+          addLog("success", `✅ 批量完成：耗时 ${((ended - started) / 1000).toFixed(1)}s`);
+
+          // 若当前选中项失败，但其它项成功：左侧列表高亮切到首张成功项
+          const sel = items.find((x) => x.id === selectedCompareId);
+          if (!sel || sel.status !== "done") {
+            const firstOk = items.find((x) => x.status === "done" && (x.resultUrl || x.resultDataUrl));
+            if (firstOk) {
+              selectedCompareId = firstOk.id;
+              renderPreviewList();
+            }
+          }
+        } finally {
+          setBusy(false);
+          batchRunning = false;
+        }
+      }
+
+      // Events
+      // 点击/键盘触发选择文件
+      els.dropzone.addEventListener("click", () => {
+        if (els.dropzone.classList.contains("disabled")) return;
+        els.fileInput.click();
+      });
+
+      els.dropzone.addEventListener("keydown", (e) => {
+        if (els.dropzone.classList.contains("disabled")) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          els.fileInput.click();
+        }
+      });
+
+      // 拖拽上传
+      els.dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        if (els.dropzone.classList.contains("disabled")) return;
+        els.dropzone.classList.add("dragover");
+      });
+
+      els.dropzone.addEventListener("dragleave", () => {
+        els.dropzone.classList.remove("dragover");
+      });
+
+      els.dropzone.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        els.dropzone.classList.remove("dragover");
+        if (els.dropzone.classList.contains("disabled")) return;
+
+        const files = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files : null;
+        if (!files || files.length === 0) return;
+        addFiles(files);
+      });
+
+      // 手动选择文件
+      els.fileInput.addEventListener("change", async (e) => {
+        const files = e.target.files;
+        if (!files || files.length === 0) return;
+        addFiles(files);
+        // allow re-selecting the same files
+        els.fileInput.value = "";
+      });
+
+      // 点击预览列表：仅切换左侧高亮（右侧已展示全部对照）
+      els.previewList.addEventListener("click", (e) => {
+        const modeBtn = e.target && e.target.closest ? e.target.closest("button.modeBtn[data-mode]") : null;
+        if (modeBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          const li = modeBtn.closest("li[data-id]");
+          const id = li && li.getAttribute ? li.getAttribute("data-id") : null;
+          const mode = modeBtn.getAttribute("data-mode");
+          const it = id ? items.find((x) => x.id === id) : null;
+          if (!it) return;
+          setItemMode(it, mode);
+          renderPreviewList();
+          renderCompareList();
+          if (id === selectedCompareId) syncPromptEditorFromSelected();
+          return;
+        }
+        const li = e.target && e.target.closest ? e.target.closest("li[data-id]") : null;
+        if (!li) return;
+        const id = li.getAttribute("data-id");
+        if (!id) return;
+        selectedCompareId = id;
+        renderPreviewList();
+        syncPromptEditorFromSelected();
+      });
+
+      // 右侧对照区：模式按钮同步
+      els.compareAllList.addEventListener("click", (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest("button.modeBtn[data-mode][data-id]") : null;
+        if (!btn) return;
+        e.preventDefault();
+        const id = btn.getAttribute("data-id");
+        const mode = btn.getAttribute("data-mode");
+        const it = id ? items.find((x) => x.id === id) : null;
+        if (!it) return;
+        setItemMode(it, mode);
+        renderPreviewList();
+        renderCompareList();
+        if (id === selectedCompareId) syncPromptEditorFromSelected();
+      });
+
+      // 批量：全部正常底 / 全部透明底
+      els.allNormalBtn.addEventListener("click", () => {
+        for (const it of items) setItemMode(it, "normal");
+        renderPreviewList();
+        renderCompareList();
+        syncPromptEditorFromSelected();
+        addLog("info", "🔘 全部切换：正常背景");
+      });
+
+      els.allTransparentBtn.addEventListener("click", () => {
+        for (const it of items) setItemMode(it, "transparent");
+        renderPreviewList();
+        renderCompareList();
+        syncPromptEditorFromSelected();
+        addLog("info", "🔘 全部切换：透明背景");
+      });
+
+      // 提示词编辑：仅影响当前选中图片
+      if (els.prependPrompt) {
+        els.prependPrompt.addEventListener("input", () => {
+          const it = items.find((x) => x.id === selectedCompareId);
+          if (!it) return;
+          it.customPrompt = String(els.prependPrompt.value || "");
+        });
+      }
+
+      els.clearBtn.addEventListener("click", () => {
+        const n = items.length;
+        selectedCompareId = null;
+        revokeAllItemUrls();
+        items = [];
+        window.items = items;
+        els.fileInput.value = "";
+        els.urlInput.value = "";
+        els.fileChip.textContent = "未选择图片";
+        els.dimHint.textContent = "—";
+        els.timeMeta.textContent = "—";
+        els.previewList.innerHTML = "";
+        els.previewList.style.display = "none";
+        els.thumbEmpty.style.display = "block";
+        els.enhancedBox.style.display = "none";
+        els.resultList.innerHTML = "";
+        els.downloadAllBtn.disabled = true;
+        els.clearBtn.disabled = true;
+        els.enhanceAllBtn.disabled = true;
+        els.allNormalBtn.disabled = true;
+        els.allTransparentBtn.disabled = true;
+        renderCompareList();
+        setStatus("ok", "等待图片", "选择图片后即可开始处理。");
+        addLog("warn", `🗑️ 清除图片：共 ${n} 张`);
+      });
+
+      // 图片 URL 加载
+      els.urlLoadBtn.addEventListener("click", async () => {
+        const url = (els.urlInput.value || "").trim();
+        if (!url) {
+          setStatus("err", "请输入 URL", "你可以粘贴一个图片链接（JPEG/PNG）。");
+          return;
+        }
+        try {
+          setBusy(true);
+          await addUrlToList(url);
+          setStatus("ok", "已添加到列表", "你可以继续添加图片或点击“全部增强”。");
+        } catch (err) {
+          setStatus(
+            "err",
+            "添加 URL 失败",
+            err && err.message ? err.message : "未知错误（可能是跨域限制）"
+          );
+        } finally {
+          setBusy(false);
+        }
+      });
+
+      els.urlInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") els.urlLoadBtn.click();
+      });
+
+      // 允许“粘贴后自动加载”（粘贴内容看起来像 URL 时）
+      let urlPasteTimer = null;
+      els.urlInput.addEventListener("paste", () => {
+        if (urlPasteTimer) clearTimeout(urlPasteTimer);
+        urlPasteTimer = setTimeout(() => {
+          const v = (els.urlInput.value || "").trim();
+          if (/^https?:\/\//i.test(v)) els.urlLoadBtn.click();
+        }, 250);
+      });
+
+      els.enhanceAllBtn.addEventListener("click", () => enhanceAll({ mode: "sequential" }));
+
+      if (els.prependPrompt && !String(els.prependPrompt.value || "").trim()) {
+        els.prependPrompt.value = PROMPT_NORMAL;
+      }
+
+      if (els.exportLogBtn) {
+        els.exportLogBtn.addEventListener("click", exportAllLogs);
+      }
+
+      addLog("info", "工具已就绪，等待上传图片");
+
+      els.enhancedBox.addEventListener("click", async (e) => {
+        const fullBtn = e.target.closest("button[data-dl-full]");
+        const matchBtn = e.target.closest("button[data-dl-match]");
+        const id = (fullBtn && fullBtn.getAttribute("data-dl-full")) || (matchBtn && matchBtn.getAttribute("data-dl-match"));
+        if (!id) return;
+        const it = items.find((x) => x.id === id);
+        if (!it || (!it.resultUrl && !it.resultDataUrl)) return;
+        try {
+          if (fullBtn) await downloadFullResolution(it);
+          else if (matchBtn) await downloadMatchOrigDimensions(it);
+        } catch (err) {
+          setStatus("err", "下载失败", err && err.message ? err.message : "未知错误");
+        }
+      });
+
+      renderCompareList();
+      setStatus("ok", "等待图片", "选择图片后即可开始处理。");
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script>
+      async function downloadAllAsZip() {
+        const list = (window.items || []).filter((it) => it.resultUrl || it.resultDataUrl);
+        if (!list || list.length === 0) return;
+        if (typeof window.addLog === "function") {
+          window.addLog("info", `📦 开始批量下载 ZIP：${list.length} 张`);
+        }
+
+        const extFor = (it) =>
+          String(it.name || "").toLowerCase().endsWith(".png") || String(it.type || "").includes("png")
+            ? ".png"
+            : ".jpg";
+
+        if (!window.JSZip) {
+          for (let i = 0; i < list.length; i++) {
+            const it = list[i];
+            try {
+              if (typeof window.fetchFullResBlob !== "function") throw new Error("no fetchFullResBlob");
+              const blob = await window.fetchFullResBlob(it);
+              const url = URL.createObjectURL(blob);
+              const im = new Image();
+              await new Promise((resolve, reject) => {
+                im.onload = resolve;
+                im.onerror = reject;
+                im.src = url;
+              });
+              console.log("[download zip item]", {
+                name: it.name || `image_${i + 1}`,
+                width: im.naturalWidth,
+                height: im.naturalHeight,
+                blobBytes: blob.size,
+              });
+              const a = document.createElement("a");
+              const safe = (it.name || `image_${i + 1}`).replace(/[\\/:*?"<>|]+/g, "_").replace(/\.(jpe?g|png)$/i, "");
+              a.download = `${safe}_enhanced${extFor(it)}`;
+              a.href = url;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 60_000);
+            } catch {
+              const url = it.resultDataUrl || it.resultUrl;
+              const a = document.createElement("a");
+              const safe = (it.name || `image_${i + 1}`).replace(/[\\/:*?"<>|]+/g, "_");
+              a.download = `${safe.replace(/\.(jpe?g|png)$/i, "")}_enhanced.png`;
+              a.href = url;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+            }
+            await new Promise((r) => setTimeout(r, 250));
+          }
+          return;
+        }
+
+        const zip = new window.JSZip();
+
+        for (let i = 0; i < list.length; i++) {
+          const it = list[i];
+          const safe = (it.name || `image_${i + 1}`).replace(/[\\/:*?"<>|]+/g, "_");
+          const base = safe.replace(/\.(jpe?g|png)$/i, "");
+          const filename = `${base}_enhanced${extFor(it)}`;
+
+          let blob = null;
+          if (typeof window.fetchFullResBlob === "function") {
+            try {
+              blob = await window.fetchFullResBlob(it);
+            } catch {
+              blob = null;
+            }
+          }
+          if (!blob) {
+            const url = it.resultDataUrl || it.resultUrl;
+            if (it.resultDataUrl) {
+              const b64 = String(it.resultDataUrl).split(",")[1] || "";
+              const bin = atob(b64);
+              const bytes = new Uint8Array(bin.length);
+              for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+              blob = new Blob([bytes], { type: "image/png" });
+            } else {
+              const res = await fetch(url);
+              blob = await res.blob();
+            }
+          }
+          const logUrl = URL.createObjectURL(blob);
+          try {
+            const im = new Image();
+            await new Promise((resolve, reject) => {
+              im.onload = resolve;
+              im.onerror = reject;
+              im.src = logUrl;
+            });
+            console.log("[download zip item]", {
+              name: it.name || `image_${i + 1}`,
+              width: im.naturalWidth,
+              height: im.naturalHeight,
+              blobBytes: blob.size,
+            });
+          } finally {
+            URL.revokeObjectURL(logUrl);
+          }
+          zip.file(filename, blob);
+        }
+
+        const outBlob = await zip.generateAsync({ type: "blob" });
+        const outUrl = URL.createObjectURL(outBlob);
+        const a = document.createElement("a");
+        a.href = outUrl;
+        a.download = `enhanced_${Date.now()}.zip`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(outUrl), 60_000);
+        if (typeof window.addLog === "function") {
+          window.addLog("success", `📦 ZIP 已生成并开始下载（${list.length} 张）`);
+        }
+      }
+
+      // Hook up download all button
+      const _dlAll = document.getElementById("downloadAllBtn");
+      if (_dlAll) _dlAll.addEventListener("click", downloadAllAsZip);
+    </script>
+  </body>
+</html>
